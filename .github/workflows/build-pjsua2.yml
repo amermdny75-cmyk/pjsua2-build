@@ -1,0 +1,38 @@
+name: Build pjsua2 (128 calls)
+on: workflow_dispatch
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: srthorat/pjsua2-python
+          ref: 45955e3bdee911ea643aab45e57d845fd5c65491
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Raise limits and keep sound enabled
+        shell: pwsh
+        run: |
+          @"
+          #define PJMEDIA_HAS_VIDEO 0
+          #define PJSUA_HAS_VIDEO 0
+          #define PJSUA_MAX_CALLS 128
+          #define PJSUA_MAX_ACC 128
+          #define PJ_IOQUEUE_MAX_HANDLES 512
+          "@ | Set-Content -Encoding ascii scripts/config_site.h
+
+      - name: Build wheel
+        env:
+          CIBW_BUILD: cp312-win_amd64
+        run: |
+          python -m pip install cibuildwheel==2.23.3
+          python -m cibuildwheel --platform windows --output-dir dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pjsua2-128
+          path: dist/*.whl
